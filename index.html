@@ -172,10 +172,15 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="font-display font-bold text-base sm:text-lg tracking-wide text-slate-100 leading-none">TOTEM COMMANDER</h1>
-            <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+            <button
+              id="syncStatusBadge"
+              type="button"
+              title="Click for connection & ad-blocker sync details"
+              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 hover:bg-slate-700/90 text-slate-300 border border-slate-700 transition cursor-pointer"
+            >
               <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
               <span id="syncStatusText">Local Mode</span>
-            </span>
+            </button>
           </div>
           <p class="text-[11px] text-slate-400 hidden sm:block">3-Player Shared Life Companion for EDHPlay</p>
         </div>
@@ -276,6 +281,40 @@
       </div>
     </div>
   </header>
+
+  <!-- =====================================================================
+       AD-BLOCKER / CLOUD SYNC HEADS-UP BANNER (Auto-shows if sync is blocked)
+       ===================================================================== -->
+  <div id="adblockBanner" class="hidden bg-amber-950/85 border-b border-amber-500/40 px-3 sm:px-6 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-xs">
+      <div class="flex items-start sm:items-center gap-2.5">
+        <span class="text-base leading-none mt-0.5 sm:mt-0 shrink-0">🛡️</span>
+        <div class="text-amber-100 leading-relaxed">
+          <strong class="font-bold text-amber-300">Ad-Blocker Heads-Up:</strong>
+          <span id="adblockBannerText">
+            Live room syncing couldn't reach Firebase. Ad blockers or privacy shields (like uBlock Origin, Brave Shields, or Privacy Badger) often block <code class="px-1 py-0.5 rounded bg-obsidian-950/80 text-amber-200 font-mono text-[11px]">firestore.googleapis.com</code>. Pause your ad blocker for this site and click <strong>Retry Sync</strong> to sync live with your pod.
+          </span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+        <button
+          id="retrySyncBtn"
+          type="button"
+          class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-bold text-[11px] transition"
+        >
+          Retry Sync
+        </button>
+        <button
+          id="dismissAdblockBtn"
+          type="button"
+          title="Dismiss notice for this session"
+          class="px-2 py-1 rounded-lg bg-obsidian-900/80 hover:bg-obsidian-800 text-amber-200/80 hover:text-amber-100 border border-amber-500/30 text-[11px] transition"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- =====================================================================
        ACTIVE TURN / COMBAT CONTEXT BANNER
@@ -413,7 +452,7 @@
             </div>
           </div>
           <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-            <span>Defends: <strong class="text-slate-200">Left</strong> &amp; <strong class="text-slate-200">Right</strong></span>
+            <span>Defends: <strong class="text-slate-200">Left</strong> & <strong class="text-slate-200">Right</strong></span>
             <span id="playerStatus-0" class="font-semibold text-emerald-400">Alive</span>
           </div>
         </div>
@@ -434,7 +473,7 @@
                 <span id="totemStateBadge-left" class="hidden px-1.5 py-0.5 rounded text-[9px] font-bold uppercase"></span>
               </div>
               <p id="totemOwners-left" class="text-[11px] text-slate-400 mt-0.5 truncate">
-                <span class="text-sky-300 font-semibold">Player 1</span> &amp; <span class="text-emerald-300 font-semibold">Player 2</span>
+                <span class="text-sky-300 font-semibold">Player 1</span> & <span class="text-emerald-300 font-semibold">Player 2</span>
               </p>
             </div>
 
@@ -510,7 +549,7 @@
                 <span id="totemStateBadge-right" class="hidden px-1.5 py-0.5 rounded text-[9px] font-bold uppercase"></span>
               </div>
               <p id="totemOwners-right" class="text-[11px] text-slate-400 mt-0.5 truncate">
-                <span class="text-sky-300 font-semibold">Player 1</span> &amp; <span class="text-purple-300 font-semibold">Player 3</span>
+                <span class="text-sky-300 font-semibold">Player 1</span> & <span class="text-purple-300 font-semibold">Player 3</span>
               </p>
             </div>
 
@@ -608,7 +647,7 @@
             />
           </div>
           <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-            <span>Defends: <strong class="text-slate-200">Left</strong> &amp; <strong class="text-slate-200">Bottom</strong></span>
+            <span>Defends: <strong class="text-slate-200">Left</strong> & <strong class="text-slate-200">Bottom</strong></span>
             <span id="playerStatus-1" class="font-semibold text-emerald-400">Alive</span>
           </div>
         </div>
@@ -629,7 +668,7 @@
                 <span id="totemStateBadge-bottom" class="hidden px-1.5 py-0.5 rounded text-[9px] font-bold uppercase"></span>
               </div>
               <p id="totemOwners-bottom" class="text-[11px] text-slate-400 mt-0.5 truncate">
-                <span class="text-emerald-300 font-semibold">Player 2</span> &amp; <span class="text-purple-300 font-semibold">Player 3</span>
+                <span class="text-emerald-300 font-semibold">Player 2</span> & <span class="text-purple-300 font-semibold">Player 3</span>
               </p>
             </div>
 
@@ -727,7 +766,7 @@
             />
           </div>
           <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-            <span>Defends: <strong class="text-slate-200">Right</strong> &amp; <strong class="text-slate-200">Bottom</strong></span>
+            <span>Defends: <strong class="text-slate-200">Right</strong> & <strong class="text-slate-200">Bottom</strong></span>
             <span id="playerStatus-2" class="font-semibold text-emerald-400">Alive</span>
           </div>
         </div>
@@ -773,7 +812,7 @@
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
         <div>
           <h3 class="font-display font-bold text-lg text-slate-100">Synced Pod Room</h3>
-          <p class="text-xs text-slate-400">Sync Totem life &amp; counters across all 3 players in real time.</p>
+          <p class="text-xs text-slate-400">Sync Totem life & counters across all 3 players in real time.</p>
         </div>
         <button onclick="closeModal('roomModal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
       </div>
@@ -813,7 +852,7 @@
         </div>
 
         <p id="firebaseNotice" class="text-[11px] text-slate-400 leading-relaxed bg-slate-900/80 p-2.5 rounded-lg border border-slate-800">
-          Cloud sync automatically connects when hosted with Firebase configuration, and seamlessly runs locally when offline.
+          Cloud sync connects automatically via Firebase. If a player sees <strong>Local Mode</strong>, ask them to pause their ad blocker/privacy shield for this site so <code class="text-slate-300">firestore.googleapis.com</code> isn't blocked.
         </p>
       </div>
     </div>
@@ -839,12 +878,12 @@
         </div>
 
         <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800">
-          <h4 class="font-bold text-slate-100 mb-1">2. Attacking &amp; Defending</h4>
+          <h4 class="font-bold text-slate-100 mb-1">2. Attacking & Defending</h4>
           <p class="text-slate-400">You attack a <strong class="text-slate-200">Totem</strong>, not a player. Only the two players who share that Totem may declare blockers to defend it. (Note: You can even attack the Totem opposite you—shared by your two opponents!)</p>
         </div>
 
         <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800">
-          <h4 class="font-bold text-slate-100 mb-1">3. Life Loss, Gain, Poison &amp; Commander Damage</h4>
+          <h4 class="font-bold text-slate-100 mb-1">3. Life Loss, Gain, Poison & Commander Damage</h4>
           <p class="text-slate-400">Whenever an effect causes a player to gain or lose life, get poison counters, or take commander damage, that player chooses <strong class="text-slate-200">one of their two Totems</strong> to apply it to. Each Totem loses at <strong class="text-rose-300">0 life</strong>, <strong class="text-emerald-300">10 poison</strong>, or <strong class="text-amber-300">21 damage from a single commander</strong>.</p>
         </div>
 
@@ -867,7 +906,7 @@
     <div class="bg-obsidian-850 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
         <div>
-          <h3 class="font-display font-bold text-lg text-slate-100">Change Log &amp; Undo</h3>
+          <h3 class="font-display font-bold text-lg text-slate-100">Change Log & Undo</h3>
           <p class="text-xs text-slate-400">Recent life, poison, and commander damage updates</p>
         </div>
         <button onclick="closeModal('historyModal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
@@ -984,35 +1023,42 @@
     let activeCmdrModalTotem = null;
 
     // Firebase handles
+    let app = null;
     let db = null;
     let auth = null;
     let currentUser = null;
     let unsubscribeRoom = null;
     let isRemoteUpdate = false;
+    let adblockBannerDismissed = false;
+    let syncBlockedDetected = false;
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'totem-commander-companion';
 
     // -----------------------------------------------------------------------
-    // 2. INITIALIZE FIREBASE (WITH GRACEFUL OFFLINE FALLBACK)
+    // 2. INITIALIZE FIREBASE (WITH GRACEFUL OFFLINE FALLBACK & AD-BLOCK DETECT)
     // -----------------------------------------------------------------------
     async function initFirebaseAndRoom() {
       const urlParams = new URLSearchParams(window.location.search);
       const requestedRoom = urlParams.get('room')?.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      const targetRoom = currentRoomCode || requestedRoom;
 
       try {
-if (true) {
-      const firebaseConfig = {
-        apiKey: "AIzaSyAB-zgywjkT8pnxPt7oF14on-TIhussgxE",
-        authDomain: "totem-commander-companion.firebaseapp.com",
-        databaseURL: "https://totem-commander-companion-default-rtdb.firebaseio.com",
-        projectId: "totem-commander-companion",
-        storageBucket: "totem-commander-companion.firebasestorage.app",
-        messagingSenderId: "348942918348",
-        appId: "1:348942918348:web:b1445a0c946a3a446f9f91",
-        measurementId: "G-GC8WFTTGPX"
-      };
-          const app = initializeApp(firebaseConfig);
-          auth = getAuth(app);
-          db = getFirestore(app);
+        if (true) {
+          const firebaseConfig = {
+            apiKey: "AIzaSyAB-zgywjkT8pnxPt7oF14on-TIhussgxE",
+            authDomain: "totem-commander-companion.firebaseapp.com",
+            databaseURL: "https://totem-commander-companion-default-rtdb.firebaseio.com",
+            projectId: "totem-commander-companion",
+            storageBucket: "totem-commander-companion.firebasestorage.app",
+            messagingSenderId: "348942918348",
+            appId: "1:348942918348:web:b1445a0c946a3a446f9f91",
+            measurementId: "G-GC8WFTTGPX"
+          };
+
+          if (!app) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+          }
 
           // Authenticate first before any Firestore read/write
           if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
@@ -1023,25 +1069,53 @@ if (true) {
             currentUser = cred.user;
           }
 
+          syncBlockedDetected = false;
+          hideAdblockBanner();
           updateSyncBadge("connected", "Cloud Ready");
 
-          if (requestedRoom) {
-            await joinRoom(requestedRoom);
+          if (targetRoom) {
+            await joinRoom(targetRoom);
           }
         } else {
           // Offline / GitHub Pages standalone mode without injected Firebase config
           updateSyncBadge("offline", "Local Mode");
-          if (requestedRoom) {
-            currentRoomCode = requestedRoom;
+          if (targetRoom) {
+            currentRoomCode = targetRoom;
             updateRoomLabels();
           }
         }
       } catch (err) {
         console.warn("Running in local fallback mode:", err);
+        db = null;
+        currentUser = null;
+        syncBlockedDetected = true;
         updateSyncBadge("offline", "Local Mode");
+        showAdblockBanner(err);
+        if (targetRoom) {
+          currentRoomCode = targetRoom;
+          updateRoomLabels();
+        }
       }
 
       renderAll();
+    }
+
+    function showAdblockBanner(err) {
+      if (adblockBannerDismissed) return;
+      const banner = document.getElementById("adblockBanner");
+      const textEl = document.getElementById("adblockBannerText");
+      const errMsg = String(err?.message || err?.code || "").toLowerCase();
+
+      if (errMsg.includes("network") || errMsg.includes("blocked") || errMsg.includes("failed") || errMsg.includes("unavailable")) {
+        textEl.innerHTML = `Your browser or an extension blocked Firebase (<code class="px-1 py-0.5 rounded bg-obsidian-950/80 text-amber-200 font-mono text-[11px]">firestore.googleapis.com</code>). Pause your ad blocker or privacy shield (e.g., uBlock Origin, Brave Shields) for this page, then click <strong>Retry Sync</strong>.`;
+      } else {
+        textEl.innerHTML = `Cloud sync is paused and running in <strong>Local Mode</strong>. If you have an ad blocker or privacy extension enabled, whitelist this site so <code class="px-1 py-0.5 rounded bg-obsidian-950/80 text-amber-200 font-mono text-[11px]">firestore.googleapis.com</code> can sync live with your pod.`;
+      }
+      banner.classList.remove("hidden");
+    }
+
+    function hideAdblockBanner() {
+      document.getElementById("adblockBanner").classList.add("hidden");
     }
 
     function updateSyncBadge(mode, text) {
@@ -1077,9 +1151,12 @@ if (true) {
 
       if (db && currentUser) {
         await subscribeToRoom(code, true);
-        showToast(`Created synced room ${code}`);
+        if (!syncBlockedDetected) {
+          showToast(`Created synced room ${code}`);
+        }
       } else {
         updateSyncBadge("offline", `Local (${code})`);
+        showAdblockBanner();
         showToast(`Created local room ${code}`);
       }
     }
@@ -1097,9 +1174,12 @@ if (true) {
 
       if (db && currentUser) {
         await subscribeToRoom(cleanCode, false);
-        showToast(`Joined synced room ${cleanCode}`);
+        if (!syncBlockedDetected) {
+          showToast(`Joined synced room ${cleanCode}`);
+        }
       } else {
         updateSyncBadge("offline", `Local (${cleanCode})`);
+        showAdblockBanner();
         showToast(`Joined local room ${cleanCode}`);
       }
     }
@@ -1127,6 +1207,9 @@ if (true) {
           renderAll();
         }
 
+        syncBlockedDetected = false;
+        hideAdblockBanner();
+
         unsubscribeRoom = onSnapshot(
           roomRef,
           (docSnap) => {
@@ -1136,16 +1219,22 @@ if (true) {
               renderAll();
               isRemoteUpdate = false;
             }
+            syncBlockedDetected = false;
+            hideAdblockBanner();
             updateSyncBadge("synced", `Synced: ${code}`);
           },
           (error) => {
             console.error("Room sync error:", error);
+            syncBlockedDetected = true;
             updateSyncBadge("offline", "Sync Paused");
+            showAdblockBanner(error);
           }
         );
       } catch (err) {
         console.error("Failed to subscribe to room:", err);
+        syncBlockedDetected = true;
         updateSyncBadge("offline", "Local Mode");
+        showAdblockBanner(err);
       }
     }
 
@@ -1159,6 +1248,9 @@ if (true) {
         });
       } catch (err) {
         console.error("Cloud save failed:", err);
+        syncBlockedDetected = true;
+        updateSyncBadge("offline", "Sync Paused");
+        showAdblockBanner(err);
       }
     }
 
@@ -1335,7 +1427,7 @@ if (true) {
         const color1 = meta.owners[0] === 0 ? "text-sky-300" : "text-emerald-300";
         const color2 = meta.owners[1] === 1 ? "text-emerald-300" : "text-purple-300";
         document.getElementById(`totemOwners-${key}`).innerHTML =
-          `<span class="${color1} font-semibold">${escapeHtml(owner1)}</span> &amp; <span class="${color2} font-semibold">${escapeHtml(owner2)}</span>`;
+          `<span class="${color1} font-semibold">${escapeHtml(owner1)}</span> & <span class="${color2} font-semibold">${escapeHtml(owner2)}</span>`;
 
         // Update Life, Poison, Max Commander Damage text
         const lifeEl = document.getElementById(`totemLife-${key}`);
@@ -1578,15 +1670,35 @@ if (true) {
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
     }
 
     // -----------------------------------------------------------------------
     // 7. EVENT LISTENERS
     // -----------------------------------------------------------------------
+    document.getElementById("syncStatusBadge").addEventListener("click", () => {
+      if (syncBlockedDetected) {
+        adblockBannerDismissed = false;
+        showAdblockBanner();
+      } else {
+        showToast(currentRoomCode ? `Connected & synced to Room ${currentRoomCode}` : "Cloud Ready — create or join a room to sync live.");
+      }
+    });
+
+    document.getElementById("retrySyncBtn").addEventListener("click", async () => {
+      adblockBannerDismissed = false;
+      showToast("Retrying Firebase connection...");
+      await initFirebaseAndRoom();
+    });
+
+    document.getElementById("dismissAdblockBtn").addEventListener("click", () => {
+      adblockBannerDismissed = true;
+      hideAdblockBanner();
+    });
+
     document.getElementById("edhplayUrlInput").addEventListener("input", (e) => {
       gameState.edhplayUrl = e.target.value.trim();
       const openBtn = document.getElementById("openEdhplayBtn");
