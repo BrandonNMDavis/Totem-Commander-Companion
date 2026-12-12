@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Totem Commander — EDHPlay Companion</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Cinzel for subtle MTG arcane headers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Cinzel', 'serif'],
+          },
+          colors: {
+            obsidian: {
+              950: '#090b10',
+              900: '#0f131c',
+              850: '#141926',
+              800: '#1b2232',
+              700: '#273147',
+            },
+            arcane: {
+              400: '#f59e0b',
+              500: '#d97706',
+              600: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090b10;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 50% 25%, rgba(217, 119, 6, 0.08), transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(59, 130, 246, 0.06), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.06), transparent 45%);
+      min-height: 100vh;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f131c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #273147;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4968;
+    }
+
+    /* Pulse animation for active player turn */
+    @keyframes activeGlow {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.6), 0 10px 25px -5px rgba(245, 158, 11, 0.2); }
+      50% { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.95), 0 12px 30px -5px rgba(245, 158, 11, 0.35); }
+    }
+    .active-player-card {
+      animation: activeGlow 2.8s infinite ease-in-out;
+    }
+
+    /* Totem danger pulse */
+    @keyframes dangerPulse {
+      0%, 100% { border-color: rgba(239, 68, 68, 0.55); }
+      50% { border-color: rgba(239, 68, 68, 0.95); }
+    }
+    .totem-danger {
+      animation: dangerPulse 2s infinite ease-in-out;
+    }
+
+    /* Geometric Equilateral Triangle Arena (Desktop >= 768px) */
+    @media (min-width: 768px) {
+      .triangle-arena {
+        position: relative;
+        width: 100%;
+        max-width: 1040px;
+        aspect-ratio: 1 / 0.86;
+        min-height: 760px;
+        margin: 0 auto;
+      }
+
+      /* 3 Vertices */
+      .vertex-top {
+        position: absolute;
+        top: 1.5%;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 268px;
+        z-index: 20;
+      }
+      .vertex-bottom-left {
+        position: absolute;
+        bottom: 1.5%;
+        left: 1.5%;
+        width: 256px;
+        z-index: 20;
+      }
+      .vertex-bottom-right {
+        position: absolute;
+        bottom: 1.5%;
+        right: 1.5%;
+        width: 256px;
+        z-index: 20;
+      }
+
+      /* 3 Edge Midpoints */
+      .midpoint-left {
+        position: absolute;
+        top: 47%;
+        left: 23%;
+        transform: translate(-50%, -50%);
+        width: 274px;
+        z-index: 15;
+      }
+      .midpoint-right {
+        position: absolute;
+        top: 47%;
+        left: 77%;
+        transform: translate(-50%, -50%);
+        width: 274px;
+        z-index: 15;
+      }
+      .midpoint-bottom {
+        position: absolute;
+        bottom: 1.5%;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 274px;
+        z-index: 15;
+      }
+    }
+
+    /* SVG Edge Transitions */
+    .triangle-edge-line {
+      transition: stroke 0.3s ease, stroke-width 0.3s ease, opacity 0.3s ease;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-200 flex flex-col">
+
+  <!-- =====================================================================
+       TOP UTILITY BAR (Room Sync, EDHPlay Table URL, Reset, Rules, History)
+       ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-obsidian-900/90 backdrop-blur-md border-b border-slate-800/80 px-3 sm:px-6 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+
+      <!-- Brand & Sync Status -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-900/30 shrink-0">
+          <!-- Totem Triangle Emblem SVG -->
+          <svg class="w-5 h-5 text-obsidian-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 3 21 19 3 19"></polygon>
+            <circle cx="12" cy="14" r="2.2" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-bold text-base sm:text-lg tracking-wide text-slate-100 leading-none">TOTEM COMMANDER</h1>
+            <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+              <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span id="syncStatusText">Local Mode</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">3-Player Shared Life Companion for EDHPlay</p>
+        </div>
+      </div>
+
+      <!-- EDHPlay Room Link Input & Quick Actions -->
+      <div class="flex items-center gap-2 flex-1 max-w-md min-w-[220px] order-3 lg:order-2 w-full lg:w-auto">
+        <div class="relative flex-1 flex items-center">
+          <input
+            id="edhplayUrlInput"
+            type="text"
+            placeholder="Paste EDHPlay table URL..."
+            class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-amber-500/70 focus:outline-none rounded-lg pl-3 pr-20 py-1.5 text-xs text-slate-200 placeholder-slate-500 transition"
+          />
+          <div class="absolute right-1 flex items-center gap-1">
+            <button
+              id="copyEdhplayBtn"
+              title="Copy EDHPlay URL"
+              class="px-2 py-1 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+            >
+              Copy
+            </button>
+            <a
+              id="openEdhplayBtn"
+              href="https://edhplay.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open EDHPlay in new tab"
+              class="px-2 py-1 text-[11px] font-semibold rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 transition"
+            >
+              Open
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Room Controls & Utility Modals -->
+      <div class="flex items-center gap-1.5 sm:gap-2 order-2 lg:order-3">
+        <!-- Room Code Pill / Modal Trigger -->
+        <button
+          id="roomModalBtn"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700 text-xs font-medium text-slate-200 transition"
+          title="Create or Join Synced Room"
+        >
+          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span id="roomCodeLabel">Room: Offline</span>
+        </button>
+
+        <!-- Copy Invite Link -->
+        <button
+          id="copyInviteBtn"
+          class="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700 text-xs font-medium text-slate-300 transition"
+          title="Copy direct invite link"
+        >
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
+          <span>Invite</span>
+        </button>
+
+        <!-- History / Undo -->
+        <button
+          id="historyModalBtn"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700 text-xs font-medium text-slate-300 transition"
+          title="View Life Change Log & Undo"
+        >
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="hidden md:inline">Log</span>
+        </button>
+
+        <!-- Totem Rules -->
+        <button
+          id="rulesModalBtn"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-slate-700 text-xs font-medium text-amber-300 transition"
+          title="Totem Commander Rules Reference"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span class="hidden sm:inline">Rules</span>
+        </button>
+
+        <!-- Reset Game -->
+        <button
+          id="resetModalBtn"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/60 text-xs font-medium text-rose-200 transition"
+          title="Reset All Totems to 40 Life"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       ACTIVE TURN / COMBAT CONTEXT BANNER
+       ===================================================================== -->
+  <div id="turnBanner" class="bg-obsidian-900/60 border-b border-slate-800/60 px-4 py-2 text-center text-xs text-slate-300">
+    <span class="text-slate-400">Tip:</span> Click <strong class="text-amber-400 font-semibold">Set Active Turn</strong> on a player card to highlight the two Totems they currently defend.
+  </div>
+
+  <!-- =====================================================================
+       MAIN TRIANGLE TOTEM BOARD
+       ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-5 flex flex-col justify-center">
+
+    <!-- Elimination Banner (Shown automatically when any Totem hits 0 life, 10 poison, or 21 cmdr dmg) -->
+    <div id="eliminationBanner" class="hidden mb-4 max-w-4xl w-full mx-auto rounded-2xl bg-gradient-to-r from-rose-950/90 via-red-900/80 to-rose-950/90 border border-rose-500/60 p-4 shadow-xl">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3 text-center sm:text-left">
+          <div class="w-10 h-10 rounded-full bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-xl shrink-0">
+            💀
+          </div>
+          <div>
+            <h2 id="eliminationTitle" class="font-display font-bold text-base sm:text-lg text-rose-100">Totem Destroyed!</h2>
+            <p id="eliminationDesc" class="text-xs sm:text-sm text-rose-200/90"></p>
+          </div>
+        </div>
+        <button id="bannerResetBtn" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-obsidian-950 font-bold text-xs uppercase tracking-wider transition shrink-0">
+          Start New Game
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Triangle Mini-Map Diagram (<768px only) -->
+    <div class="md:hidden mb-3 p-3 rounded-xl bg-obsidian-900/90 border border-slate-800 flex items-center justify-between gap-3">
+      <div class="text-xs text-slate-300">
+        <div class="font-display font-bold text-amber-400 text-xs uppercase tracking-wider">Triangle Topology</div>
+        <p class="text-[11px] text-slate-400 mt-0.5">Each Totem sits along the edge connecting its two defending players.</p>
+      </div>
+      <svg class="w-20 h-16 shrink-0" viewBox="0 0 120 100">
+        <polygon points="60,10 15,88 105,88" fill="rgba(245,158,11,0.06)" stroke="#f59e0b" stroke-width="2" />
+        <circle cx="60" cy="10" r="5" fill="#38bdf8" />
+        <circle cx="15" cy="88" r="5" fill="#34d399" />
+        <circle cx="105" cy="88" r="5" fill="#c084fc" />
+        <circle cx="37.5" cy="49" r="4" fill="#818cf8" />
+        <circle cx="82.5" cy="49" r="4" fill="#e879f9" />
+        <circle cx="60" cy="88" r="4" fill="#2dd4bf" />
+      </svg>
+    </div>
+
+    <!-- Geometric Triangle Arena Container -->
+    <div class="triangle-arena flex flex-col gap-3.5 md:block">
+
+      <!-- TRUE GEOMETRIC EQUILATERAL TRIANGLE SVG OVERLAY (Desktop md+) -->
+      <svg class="hidden md:block absolute inset-0 w-full h-full pointer-events-none z-0" viewBox="0 0 1000 860" preserveAspectRatio="none">
+        <defs>
+          <filter id="goldGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="6" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="redGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="7" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <radialGradient id="arenaCoreGrad" cx="50%" cy="56%" r="42%">
+            <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.09" />
+            <stop offset="100%" stop-color="#090b10" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- Subtle Arcane Triangle Fill -->
+        <polygon points="500,82 140,735 860,735" fill="url(#arenaCoreGrad)" />
+
+        <!-- Inner Geometric Arcane Guide Ring -->
+        <circle cx="500" cy="515" r="138" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 6" />
+        <polygon points="500,377 380,584 620,584" fill="none" stroke="#1e293b" stroke-width="1" opacity="0.65" />
+
+        <!-- LEFT EDGE: Top Vertex (500,82) -> Bottom-Left Vertex (140,735) -->
+        <line id="svg-edge-left" class="triangle-edge-line" x1="500" y1="82" x2="140" y2="735" stroke="#475569" stroke-width="4" />
+
+        <!-- RIGHT EDGE: Top Vertex (500,82) -> Bottom-Right Vertex (860,735) -->
+        <line id="svg-edge-right" class="triangle-edge-line" x1="500" y1="82" x2="860" y2="735" stroke="#475569" stroke-width="4" />
+
+        <!-- BOTTOM EDGE: Bottom-Left Vertex (140,735) -> Bottom-Right Vertex (860,735) -->
+        <line id="svg-edge-bottom" class="triangle-edge-line" x1="140" y1="735" x2="860" y2="735" stroke="#475569" stroke-width="4" />
+
+        <!-- Vertex Anchor Nodes -->
+        <circle cx="500" cy="82" r="10" fill="#0f131c" stroke="#38bdf8" stroke-width="3" />
+        <circle cx="140" cy="735" r="10" fill="#0f131c" stroke="#34d399" stroke-width="3" />
+        <circle cx="860" cy="735" r="10" fill="#0f131c" stroke="#c084fc" stroke-width="3" />
+      </svg>
+
+      <!-- ===============================================================
+           VERTEX 1: TOP PLAYER (Player 1)
+           =============================================================== -->
+      <div class="vertex-top">
+        <div id="playerCard-0" class="w-full rounded-2xl bg-obsidian-850/95 backdrop-blur-md border border-slate-700/90 p-3 shadow-2xl transition-all">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-400">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              Seat 1 • Top Vertex
+            </span>
+            <button
+              onclick="setActiveTurn(0)"
+              id="turnBtn-0"
+              class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 hover:bg-amber-500/20 text-slate-300 hover:text-amber-300 border border-slate-700 transition"
+            >
+              Set Active Turn
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div>
+              <input
+                type="text"
+                id="playerName-0"
+                value="Player 1"
+                aria-label="Player 1 Name"
+                onchange="updatePlayerInfo(0, 'name', this.value)"
+                class="w-full bg-obsidian-950/90 border border-slate-700/70 focus:border-sky-400 focus:outline-none rounded-lg px-2 py-1 text-xs font-bold text-slate-100"
+              />
+            </div>
+            <div>
+              <input
+                type="text"
+                id="playerCmdr-0"
+                placeholder="Commander..."
+                aria-label="Player 1 Commander"
+                onchange="updatePlayerInfo(0, 'commander', this.value)"
+                class="w-full bg-obsidian-950/90 border border-slate-700/70 focus:border-sky-400 focus:outline-none rounded-lg px-2 py-1 text-[11px] text-slate-300 placeholder-slate-600"
+              />
+            </div>
+          </div>
+          <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+            <span>Defends: <strong class="text-slate-200">Left</strong> &amp; <strong class="text-slate-200">Right</strong></span>
+            <span id="playerStatus-0" class="font-semibold text-emerald-400">Alive</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           LEFT EDGE MIDPOINT: LEFT TOTEM (Shared by Player 1 & Player 2)
+           =============================================================== -->
+      <div class="midpoint-left">
+        <div id="totemCard-left" class="w-full rounded-2xl bg-obsidian-900/95 backdrop-blur-md border-2 border-slate-700/90 p-3 shadow-2xl transition-all">
+          <!-- Totem Header -->
+          <div class="flex items-start justify-between gap-1.5 mb-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-[9px] font-bold uppercase tracking-wider">
+                  Left Totem
+                </span>
+                <span id="totemStateBadge-left" class="hidden px-1.5 py-0.5 rounded text-[9px] font-bold uppercase"></span>
+              </div>
+              <p id="totemOwners-left" class="text-[11px] text-slate-400 mt-0.5 truncate">
+                <span class="text-sky-300 font-semibold">Player 1</span> &amp; <span class="text-emerald-300 font-semibold">Player 2</span>
+              </p>
+            </div>
+
+            <!-- Poison & Commander Damage Buttons -->
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                onclick="adjustPoison('left', 1)"
+                oncontextmenu="event.preventDefault(); adjustPoison('left', -1)"
+                title="Left-click +1 Poison, Right-click -1 Poison (10 Lethal)"
+                class="flex items-center gap-0.5 px-1.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-[11px] font-semibold transition"
+              >
+                <span>☣</span>
+                <span id="totemPoison-left">0</span>
+              </button>
+              <button
+                onclick="openCmdrModal('left')"
+                title="Track Commander Damage dealt to Left Totem"
+                class="flex items-center gap-1 px-1.5 py-1 rounded-lg bg-amber-950/70 hover:bg-amber-900/80 border border-amber-700/60 text-amber-300 text-[11px] font-semibold transition"
+              >
+                <span>⚔️</span>
+                <span id="totemMaxCmdr-left">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Life Total & Controls -->
+          <div class="flex items-center justify-between gap-1.5 bg-obsidian-950/95 rounded-xl p-2 border border-slate-800">
+            <div class="flex flex-col gap-1">
+              <button onclick="adjustLife('left', -5)" class="w-10 sm:w-11 py-1.5 rounded-lg bg-rose-950/85 hover:bg-rose-900 active:scale-95 border border-rose-800/70 text-rose-200 font-bold text-xs transition">-5</button>
+              <button onclick="adjustLife('left', -1)" class="w-10 sm:w-11 py-2 rounded-lg bg-rose-900/65 hover:bg-rose-800 active:scale-95 border border-rose-700/70 text-rose-100 font-bold text-sm transition">-1</button>
+            </div>
+
+            <div class="text-center px-1 select-none">
+              <div id="totemLife-left" class="font-display font-extrabold text-4xl sm:text-5xl tracking-tight text-slate-100 leading-none">
+                40
+              </div>
+              <div class="text-[9px] uppercase tracking-widest text-slate-500 mt-1">Totem Life</div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <button onclick="adjustLife('left', 5)" class="w-10 sm:w-11 py-1.5 rounded-lg bg-emerald-950/85 hover:bg-emerald-900 active:scale-95 border border-emerald-800/70 text-emerald-200 font-bold text-xs transition">+5</button>
+              <button onclick="adjustLife('left', 1)" class="w-10 sm:w-11 py-2 rounded-lg bg-emerald-900/65 hover:bg-emerald-800 active:scale-95 border border-emerald-700/70 text-emerald-100 font-bold text-sm transition">+1</button>
+            </div>
+          </div>
+
+          <!-- Mini Poison & Cmdr Footer -->
+          <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-400">
+            <div class="flex items-center gap-1">
+              <span>Poison:</span>
+              <button onclick="adjustPoison('left', -1)" class="w-4 h-4 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold leading-none">-</button>
+              <span id="totemPoisonText-left" class="font-semibold text-emerald-400">0/10</span>
+              <button onclick="adjustPoison('left', 1)" class="w-4 h-4 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold leading-none">+</button>
+            </div>
+            <button onclick="openCmdrModal('left')" class="text-amber-400/90 hover:text-amber-300 underline underline-offset-2">
+              Cmdr Dmg
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           RIGHT EDGE MIDPOINT: RIGHT TOTEM (Shared by Player 1 & Player 3)
+           =============================================================== -->
+      <div class="midpoint-right">
+        <div id="totemCard-right" class="w-full rounded-2xl bg-obsidian-900/95 backdrop-blur-md border-2 border-slate-700/90 p-3 shadow-2xl transition-all">
+          <!-- Totem Header -->
+          <div class="flex items-start justify-between gap-1.5 mb-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-purple-500/20 border border-purple-400/30 text-purple-300 text-[9px] font-bold uppercase tracking-wider">
+                  Right Totem
+                </span>
+                <span id="totemStateBadge-right" class="hidden px-1.5 py-0.5 rounded text-[9px] font-bold uppercase"></span>
+              </div>
+              <p id="totemOwners-right" class="text-[11px] text-slate-400 mt-0.5 truncate">
+                <span class="text-sky-300 font-semibold">Player 1</span> &amp; <span class="text-purple-300 font-semibold">Player 3</span>
+              </p>
+            </div>
+
+            <!-- Poison & Commander Damage Buttons -->
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                onclick="adjustPoison('right', 1)"
+                oncontextmenu="event.preventDefault(); adjustPoison('right', -1)"
+                title="Left-click +1 Poison, Right-click -1 Poison (10 Lethal)"
+                class="flex items-center gap-0.5 px-1.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-[11px] font-semibold transition"
+              >
+                <span>☣</span>
+                <span id="totemPoison-right">0</span>
+              </button>
+              <button
+                onclick="openCmdrModal('right')"
+                title="Track Commander Damage dealt to Right Totem"
+                class="flex items-center gap-1 px-1.5 py-1 rounded-lg bg-amber-950/70 hover:bg-amber-900/80 border border-amber-700/60 text-amber-300 text-[11px] font-semibold transition"
+              >
+                <span>⚔️</span>
+                <span id="totemMaxCmdr-right">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Life Total & Controls -->
+          <div class="flex items-center justify-between gap-1.5 bg-obsidian-950/95 rounded-xl p-2 border border-slate-800">
+            <div class="flex flex-col gap-1">
+              <button onclick="adjustLife('right', -5)" class="w-10 sm:w-11 py-1.5 rounded-lg bg-rose-950/85 hover:bg-rose-900 active:scale-95 border border-rose-800/70 text-rose-200 font-bold text-xs transition">-5</button>
+              <button onclick="adjustLife('right', -1)" class="w-10 sm:w-11 py-2 rounded-lg bg-rose-900/65 hover:bg-rose-800 active:scale-95 border border-rose-700/70 text-rose-100 font-bold text-sm transition">-1</button>
+            </div>
+
+            <div class="text-center px-1 select-none">
+              <div id="totemLife-right" class="font-display font-extrabold text-4xl sm:text-5xl tracking-tight text-slate-100 leading-none">
+                40
+              </div>
+              <div class="text-[9px] uppercase tracking-widest text-slate-500 mt-1">Totem Life</div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <button onclick="adjustLife('right', 5)" class="w-10 sm:w-11 py-1.5 rounded-lg bg-emerald-950/85 hover:bg-emerald-900 active:scale-95 border border-emerald-800/70 text-emerald-200 font-bold text-xs transition">+5</button>
+              <button onclick="adjustLife('right', 1)" class="w-10 sm:w-11 py-2 rounded-lg bg-emerald-900/65 hover:bg-emerald-800 active:scale-95 border border-emerald-700/70 text-emerald-100 font-bold text-sm transition">+1</button>
+            </div>
+          </div>
+
+          <!-- Mini Poison & Cmdr Footer -->
+          <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-400">
+            <div class="flex items-center gap-1">
+              <span>Poison:</span>
+              <button onclick="adjustPoison('right', -1)" class="w-4 h-4 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold leading-none">-</button>
+              <span id="totemPoisonText-right" class="font-semibold text-emerald-400">0/10</span>
+              <button onclick="adjustPoison('right', 1)" class="w-4 h-4 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold leading-none">+</button>
+            </div>
+            <button onclick="openCmdrModal('right')" class="text-amber-400/90 hover:text-amber-300 underline underline-offset-2">
+              Cmdr Dmg
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           VERTEX 2: BOTTOM-LEFT PLAYER (Player 2)
+           =============================================================== -->
+      <div class="vertex-bottom-left">
+        <div id="playerCard-1" class="w-full rounded-2xl bg-obsidian-850/95 backdrop-blur-md border border-slate-700/90 p-3 shadow-2xl transition-all">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Seat 2 • Left Vertex
+            </span>
+            <button
+              onclick="setActiveTurn(1)"
+              id="turnBtn-1"
+              class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 hover:bg-amber-500/20 text-slate-300 hover:text-amber-300 border border-slate-700 transition"
+            >
+              Set Active Turn
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <input
+              type="text"
+              id="playerName-1"
+              value="Player 2"
+              aria-label="Player 2 Name"
+              onchange="updatePlayerInfo(1, 'name', this.value)"
+              class="w-full bg-obsidian-950/90 border border-slate-700/70 focus:border-emerald-400 focus:outline-none rounded-lg px-2 py-1 text-xs font-bold text-slate-100"
+            />
+            <input
+              type="text"
+              id="playerCmdr-1"
+              placeholder="Commander..."
+              aria-label="Player 2 Commander"
+              onchange="updatePlayerInfo(1, 'commander', this.value)"
+              class="w-full bg-obsidian-950/90 border border-slate-700/70 focus:border-emerald-400 focus:outline-none rounded-lg px-2 py-1 text-[11px] text-slate-300 placeholder-slate-600"
+            />
+          </div>
+          <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+            <span>Defends: <strong class="text-slate-200">Left</strong> &amp; <strong class="text-slate-200">Bottom</strong></span>
+            <span id="playerStatus-1" class="font-semibold text-emerald-400">Alive</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           BOTTOM EDGE MIDPOINT: BOTTOM TOTEM (Shared by Player 2 & Player 3)
+           =============================================================== -->
+      <div class="midpoint-bottom">
+        <div id="totemCard-bottom" class="w-full rounded-2xl bg-obsidian-900/95 backdrop-blur-md border-2 border-slate-700/90 p-3 shadow-2xl transition-all">
+          <!-- Totem Header -->
+          <div class="flex items-start justify-between gap-1.5 mb-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-teal-500/20 border border-teal-400/30 text-teal-300 text-[9px] font-bold uppercase tracking-wider">
+                  Bottom Totem
+                </span>
+                <span id="totemStateBadge-bottom" class="hidden px-1.5 py-0.5 rounded text-[9px] font-bold uppercase"></span>
+              </div>
+              <p id="totemOwners-bottom" class="text-[11px] text-slate-400 mt-0.5 truncate">
+                <span class="text-emerald-300 font-semibold">Player 2</span> &amp; <span class="text-purple-300 font-semibold">Player 3</span>
+              </p>
+            </div>
+
+            <!-- Poison & Commander Damage Buttons -->
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                onclick="adjustPoison('bottom', 1)"
+                oncontextmenu="event.preventDefault(); adjustPoison('bottom', -1)"
+                title="Left-click +1 Poison, Right-click -1 Poison (10 Lethal)"
+                class="flex items-center gap-0.5 px-1.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-[11px] font-semibold transition"
+              >
+                <span>☣</span>
+                <span id="totemPoison-bottom">0</span>
+              </button>
+              <button
+                onclick="openCmdrModal('bottom')"
+                title="Track Commander Damage dealt to Bottom Totem"
+                class="flex items-center gap-1 px-1.5 py-1 rounded-lg bg-amber-950/70 hover:bg-amber-900/80 border border-amber-700/60 text-amber-300 text-[11px] font-semibold transition"
+              >
+                <span>⚔️</span>
+                <span id="totemMaxCmdr-bottom">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Life Total & Controls -->
+          <div class="flex items-center justify-between gap-1.5 bg-obsidian-950/95 rounded-xl p-2 border border-slate-800">
+            <div class="flex flex-col gap-1">
+              <button onclick="adjustLife('bottom', -5)" class="w-10 sm:w-11 py-1.5 rounded-lg bg-rose-950/85 hover:bg-rose-900 active:scale-95 border border-rose-800/70 text-rose-200 font-bold text-xs transition">-5</button>
+              <button onclick="adjustLife('bottom', -1)" class="w-10 sm:w-11 py-2 rounded-lg bg-rose-900/65 hover:bg-rose-800 active:scale-95 border border-rose-700/70 text-rose-100 font-bold text-sm transition">-1</button>
+            </div>
+
+            <div class="text-center px-1 select-none">
+              <div id="totemLife-bottom" class="font-display font-extrabold text-4xl sm:text-5xl tracking-tight text-slate-100 leading-none">
+                40
+              </div>
+              <div class="text-[9px] uppercase tracking-widest text-slate-500 mt-1">Totem Life</div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <button onclick="adjustLife('bottom', 5)" class="w-10 sm:w-11 py-1.5 rounded-lg bg-emerald-950/85 hover:bg-emerald-900 active:scale-95 border border-emerald-800/70 text-emerald-200 font-bold text-xs transition">+5</button>
+              <button onclick="adjustLife('bottom', 1)" class="w-10 sm:w-11 py-2 rounded-lg bg-emerald-900/65 hover:bg-emerald-800 active:scale-95 border border-emerald-700/70 text-emerald-100 font-bold text-sm transition">+1</button>
+            </div>
+          </div>
+
+          <!-- Mini Poison & Cmdr Footer -->
+          <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-400">
+            <div class="flex items-center gap-1">
+              <span>Poison:</span>
+              <button onclick="adjustPoison('bottom', -1)" class="w-4 h-4 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold leading-none">-</button>
+              <span id="totemPoisonText-bottom" class="font-semibold text-emerald-400">0/10</span>
+              <button onclick="adjustPoison('bottom', 1)" class="w-4 h-4 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold leading-none">+</button>
+            </div>
+            <button onclick="openCmdrModal('bottom')" class="text-amber-400/90 hover:text-amber-300 underline underline-offset-2">
+              Cmdr Dmg
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===============================================================
+           VERTEX 3: BOTTOM-RIGHT PLAYER (Player 3)
+           =============================================================== -->
+      <div class="vertex-bottom-right">
+        <div id="playerCard-2" class="w-full rounded-2xl bg-obsidian-850/95 backdrop-blur-md border border-slate-700/90 p-3 shadow-2xl transition-all">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-purple-400">
+              <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+              Seat 3 • Right Vertex
+            </span>
+            <button
+              onclick="setActiveTurn(2)"
+              id="turnBtn-2"
+              class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 hover:bg-amber-500/20 text-slate-300 hover:text-amber-300 border border-slate-700 transition"
+            >
+              Set Active Turn
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <input
+              type="text"
+              id="playerName-2"
+              value="Player 3"
+              aria-label="Player 3 Name"
+              onchange="updatePlayerInfo(2, 'name', this.value)"
+              class="w-full bg-obsidian-950/90 border border-slate-700/70 focus:border-purple-400 focus:outline-none rounded-lg px-2 py-1 text-xs font-bold text-slate-100"
+            />
+            <input
+              type="text"
+              id="playerCmdr-2"
+              placeholder="Commander..."
+              aria-label="Player 3 Commander"
+              onchange="updatePlayerInfo(2, 'commander', this.value)"
+              class="w-full bg-obsidian-950/90 border border-slate-700/70 focus:border-purple-400 focus:outline-none rounded-lg px-2 py-1 text-[11px] text-slate-300 placeholder-slate-600"
+            />
+          </div>
+          <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+            <span>Defends: <strong class="text-slate-200">Right</strong> &amp; <strong class="text-slate-200">Bottom</strong></span>
+            <span id="playerStatus-2" class="font-semibold text-emerald-400">Alive</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       MODAL 1: COMMANDER DAMAGE TRACKER PER TOTEM
+       ===================================================================== -->
+  <div id="cmdrModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-obsidian-850 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div>
+          <h3 id="cmdrModalTitle" class="font-display font-bold text-lg text-amber-400">Commander Damage</h3>
+          <p id="cmdrModalSubtitle" class="text-xs text-slate-400">21 damage from a single commander destroys this Totem.</p>
+        </div>
+        <button onclick="closeModal('cmdrModal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <div id="cmdrDamageRows" class="my-4 space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800 text-xs text-slate-400">
+        <label class="flex items-center gap-2 cursor-pointer select-none">
+          <input id="cmdrAlsoDeductLife" type="checkbox" checked class="rounded bg-obsidian-950 border-slate-600 text-amber-500 focus:ring-amber-500" />
+          <span>Also deduct from Totem life total</span>
+        </label>
+        <button onclick="closeModal('cmdrModal')" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-bold transition">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: MULTIPLAYER ROOM SYNC (Create / Join 4-Char Room Code)
+       ===================================================================== -->
+  <div id="roomModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-obsidian-850 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div>
+          <h3 class="font-display font-bold text-lg text-slate-100">Synced Pod Room</h3>
+          <p class="text-xs text-slate-400">Sync Totem life &amp; counters across all 3 players in real time.</p>
+        </div>
+        <button onclick="closeModal('roomModal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="my-4 space-y-4">
+        <!-- Current Active Room Info -->
+        <div class="p-3.5 rounded-xl bg-obsidian-950 border border-slate-800 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Current Room Code</div>
+            <div id="modalCurrentRoomCode" class="font-display font-extrabold text-2xl tracking-widest text-amber-400 mt-0.5">OFFLINE</div>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <button id="modalCopyInviteBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">
+              Copy Invite Link
+            </button>
+            <button id="createRoomBtn" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-xs font-bold text-obsidian-950 transition">
+              New Room
+            </button>
+          </div>
+        </div>
+
+        <!-- Join Existing Room -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Join Existing Room Code</label>
+          <div class="flex gap-2">
+            <input
+              id="joinRoomInput"
+              type="text"
+              maxlength="6"
+              placeholder="e.g. ABCD"
+              class="flex-1 uppercase tracking-widest font-bold bg-obsidian-950 border border-slate-700 focus:border-amber-500 focus:outline-none rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-600"
+            />
+            <button id="joinRoomBtn" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-obsidian-950 font-bold text-xs uppercase tracking-wider transition">
+              Join
+            </button>
+          </div>
+        </div>
+
+        <p id="firebaseNotice" class="text-[11px] text-slate-400 leading-relaxed bg-slate-900/80 p-2.5 rounded-lg border border-slate-800">
+          Cloud sync automatically connects when hosted with Firebase configuration, and seamlessly runs locally when offline.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: TOTEM COMMANDER RULES REFERENCE
+       ===================================================================== -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-obsidian-850 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div>
+          <h3 class="font-display font-bold text-lg text-amber-400">Totem Commander Rules</h3>
+          <p class="text-xs text-slate-400">3-Player Shared Life Variant (abielinski.com/totem)</p>
+        </div>
+        <button onclick="closeModal('rulesModal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="my-4 space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800">
+          <h4 class="font-bold text-slate-100 mb-1">1. Shared 40-Life Totems</h4>
+          <p class="text-slate-400">Players do not have personal life totals. Instead, three <strong class="text-slate-200">40-life Totems</strong> sit between adjacent players. Each player shares two Totems (one with each neighbor).</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800">
+          <h4 class="font-bold text-slate-100 mb-1">2. Attacking &amp; Defending</h4>
+          <p class="text-slate-400">You attack a <strong class="text-slate-200">Totem</strong>, not a player. Only the two players who share that Totem may declare blockers to defend it. (Note: You can even attack the Totem opposite you—shared by your two opponents!)</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800">
+          <h4 class="font-bold text-slate-100 mb-1">3. Life Loss, Gain, Poison &amp; Commander Damage</h4>
+          <p class="text-slate-400">Whenever an effect causes a player to gain or lose life, get poison counters, or take commander damage, that player chooses <strong class="text-slate-200">one of their two Totems</strong> to apply it to. Each Totem loses at <strong class="text-rose-300">0 life</strong>, <strong class="text-emerald-300">10 poison</strong>, or <strong class="text-amber-300">21 damage from a single commander</strong>.</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-obsidian-950/90 border border-slate-800">
+          <h4 class="font-bold text-slate-100 mb-1">4. Sudden-Death Elimination</h4>
+          <p class="text-slate-400">The moment <strong class="text-rose-400">any single Totem is destroyed</strong>, both players sharing that Totem immediately lose the game—leaving the third player across from that Totem as the sole winner!</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-800">
+        <button onclick="closeModal('rulesModal')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 4: LIFE HISTORY LOG & UNDO
+       ===================================================================== -->
+  <div id="historyModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-obsidian-850 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div>
+          <h3 class="font-display font-bold text-lg text-slate-100">Change Log &amp; Undo</h3>
+          <p class="text-xs text-slate-400">Recent life, poison, and commander damage updates</p>
+        </div>
+        <button onclick="closeModal('historyModal')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <div id="historyList" class="my-4 max-h-64 overflow-y-auto space-y-2 text-xs">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+        <button id="undoLastBtn" onclick="undoLastAction()" class="px-3.5 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-semibold text-xs transition">
+          ↶ Undo Last Change
+        </button>
+        <button onclick="closeModal('historyModal')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 5: RESET CONFIRMATION (Replaces browser confirm())
+       ===================================================================== -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-obsidian-850 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <h3 class="font-display font-bold text-lg text-rose-400 mb-1">Reset Totem Game?</h3>
+      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+        This will restore all three Totems to <strong class="text-white">40 life</strong>, clear all poison counters and commander damage, and keep your player names intact.
+      </p>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeModal('resetModal')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+          Cancel
+        </button>
+        <button onclick="confirmResetGame()" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white transition">
+          Reset to 40 Life
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       NON-INTRUSIVE TOAST NOTIFICATION
+       ===================================================================== -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div id="toastInner" class="px-4 py-2.5 rounded-xl bg-obsidian-800 border border-amber-500/40 text-xs font-medium text-slate-100 shadow-2xl">
+      Copied to clipboard!
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION LOGIC + FIREBASE FIRESTORE REAL-TIME SYNC
+       ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // -----------------------------------------------------------------------
+    // 1. DEFAULT GAME STATE STRUCTURE
+    // -----------------------------------------------------------------------
+    function createDefaultGameState() {
+      return {
+        players: [
+          { name: "Player 1", commander: "" }, // Seat 0: Top
+          { name: "Player 2", commander: "" }, // Seat 1: Bottom-Left
+          { name: "Player 3", commander: "" }  // Seat 2: Bottom-Right
+        ],
+        activeTurn: null, // 0, 1, 2, or null
+        edhplayUrl: "",
+        totems: {
+          // Left Totem: shared between Player 1 (index 0) and Player 2 (index 1)
+          left: {
+            life: 40,
+            poison: 0,
+            cmdrDamage: [0, 0, 0] // Damage dealt by Player 0, Player 1, Player 2
+          },
+          // Right Totem: shared between Player 1 (index 0) and Player 3 (index 2)
+          right: {
+            life: 40,
+            poison: 0,
+            cmdrDamage: [0, 0, 0]
+          },
+          // Bottom Totem: shared between Player 2 (index 1) and Player 3 (index 2)
+          bottom: {
+            life: 40,
+            poison: 0,
+            cmdrDamage: [0, 0, 0]
+          }
+        },
+        history: [] // Array of { id, time, text, snapshot }
+      };
+    }
+
+    // Totem metadata mapping each Totem to its two defending player indices & lone winner index
+    const TOTEM_META = {
+      left: {
+        label: "Left Totem",
+        owners: [0, 1],
+        winner: 2
+      },
+      right: {
+        label: "Right Totem",
+        owners: [0, 2],
+        winner: 1
+      },
+      bottom: {
+        label: "Bottom Totem",
+        owners: [1, 2],
+        winner: 0
+      }
+    };
+
+    // Global runtime state
+    let gameState = createDefaultGameState();
+    let currentRoomCode = null;
+    let activeCmdrModalTotem = null;
+
+    // Firebase handles
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeRoom = null;
+    let isRemoteUpdate = false;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'totem-commander-companion';
+
+    // -----------------------------------------------------------------------
+    // 2. INITIALIZE FIREBASE (WITH GRACEFUL OFFLINE FALLBACK)
+    // -----------------------------------------------------------------------
+    async function initFirebaseAndRoom() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const requestedRoom = urlParams.get('room')?.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          // Authenticate first before any Firestore read/write
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            currentUser = cred.user;
+          }
+
+          updateSyncBadge("connected", "Cloud Ready");
+
+          if (requestedRoom) {
+            await joinRoom(requestedRoom);
+          }
+        } else {
+          // Offline / GitHub Pages standalone mode without injected Firebase config
+          updateSyncBadge("offline", "Local Mode");
+          if (requestedRoom) {
+            currentRoomCode = requestedRoom;
+            updateRoomLabels();
+          }
+        }
+      } catch (err) {
+        console.warn("Running in local fallback mode:", err);
+        updateSyncBadge("offline", "Local Mode");
+      }
+
+      renderAll();
+    }
+
+    function updateSyncBadge(mode, text) {
+      const dot = document.getElementById("syncStatusDot");
+      const label = document.getElementById("syncStatusText");
+      label.textContent = text;
+      if (mode === "synced") {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse";
+      } else if (mode === "connected") {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-sky-400";
+      } else {
+        dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400";
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. ROOM CREATION, JOINING & REAL-TIME SYNCING
+    // -----------------------------------------------------------------------
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Avoid ambiguous I, O, 0, 1
+      let code = "";
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    async function createNewRoom() {
+      const code = generateRoomCode();
+      currentRoomCode = code;
+      updateUrlRoomParam(code);
+      updateRoomLabels();
+
+      if (db && currentUser) {
+        await subscribeToRoom(code, true);
+        showToast(`Created synced room ${code}`);
+      } else {
+        updateSyncBadge("offline", `Local (${code})`);
+        showToast(`Created local room ${code}`);
+      }
+    }
+
+    async function joinRoom(code) {
+      const cleanCode = (code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      if (!cleanCode) {
+        showToast("Enter a valid 4-character room code.");
+        return;
+      }
+
+      currentRoomCode = cleanCode;
+      updateUrlRoomParam(cleanCode);
+      updateRoomLabels();
+
+      if (db && currentUser) {
+        await subscribeToRoom(cleanCode, false);
+        showToast(`Joined synced room ${cleanCode}`);
+      } else {
+        updateSyncBadge("offline", `Local (${cleanCode})`);
+        showToast(`Joined local room ${cleanCode}`);
+      }
+    }
+
+    async function subscribeToRoom(code, initializeIfMissing) {
+      if (!db || !currentUser) return;
+
+      if (unsubscribeRoom) {
+        unsubscribeRoom();
+        unsubscribeRoom = null;
+      }
+
+      // Strict public shared data path per platform architecture rules
+      const roomRef = doc(db, "artifacts", appId, "public", "data", "totemRooms", code);
+
+      try {
+        const snap = await getDoc(roomRef);
+        if (!snap.exists()) {
+          await setDoc(roomRef, {
+            stateJson: JSON.stringify(gameState),
+            updatedAt: Date.now()
+          });
+        } else if (!initializeIfMissing && snap.data()?.stateJson) {
+          gameState = JSON.parse(snap.data().stateJson);
+          renderAll();
+        }
+
+        unsubscribeRoom = onSnapshot(
+          roomRef,
+          (docSnap) => {
+            if (docSnap.exists() && docSnap.data()?.stateJson) {
+              isRemoteUpdate = true;
+              gameState = JSON.parse(docSnap.data().stateJson);
+              renderAll();
+              isRemoteUpdate = false;
+            }
+            updateSyncBadge("synced", `Synced: ${code}`);
+          },
+          (error) => {
+            console.error("Room sync error:", error);
+            updateSyncBadge("offline", "Sync Paused");
+          }
+        );
+      } catch (err) {
+        console.error("Failed to subscribe to room:", err);
+        updateSyncBadge("offline", "Local Mode");
+      }
+    }
+
+    async function pushStateToCloud() {
+      if (isRemoteUpdate || !db || !currentUser || !currentRoomCode) return;
+      try {
+        const roomRef = doc(db, "artifacts", appId, "public", "data", "totemRooms", currentRoomCode);
+        await setDoc(roomRef, {
+          stateJson: JSON.stringify(gameState),
+          updatedAt: Date.now()
+        });
+      } catch (err) {
+        console.error("Cloud save failed:", err);
+      }
+    }
+
+    function updateUrlRoomParam(code) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("room", code);
+        window.history.replaceState({}, "", url.toString());
+      } catch (_) {
+        // Ignore in sandboxed iframe environments
+      }
+    }
+
+    function updateRoomLabels() {
+      const label = document.getElementById("roomCodeLabel");
+      const modalCode = document.getElementById("modalCurrentRoomCode");
+      if (currentRoomCode) {
+        label.textContent = `Room: ${currentRoomCode}`;
+        modalCode.textContent = currentRoomCode;
+      } else {
+        label.textContent = "Room: Offline";
+        modalCode.textContent = "OFFLINE";
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. GAME STATE MUTATIONS & HISTORY LOGGING
+    // -----------------------------------------------------------------------
+    function recordHistory(description, previousSnapshot) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      gameState.history.unshift({
+        id: Date.now() + Math.random(),
+        time: timeStr,
+        text: description,
+        snapshot: previousSnapshot
+      });
+      if (gameState.history.length > 25) {
+        gameState.history.pop();
+      }
+    }
+
+    function cloneCoreSnapshot() {
+      return JSON.stringify({
+        totems: gameState.totems,
+        activeTurn: gameState.activeTurn
+      });
+    }
+
+    window.adjustLife = function (totemKey, delta) {
+      const prev = cloneCoreSnapshot();
+      const totem = gameState.totems[totemKey];
+      totem.life += delta;
+
+      const sign = delta > 0 ? `+${delta}` : `${delta}`;
+      recordHistory(`${TOTEM_META[totemKey].label}: ${sign} life (now ${totem.life})`, prev);
+
+      renderAll();
+      pushStateToCloud();
+    };
+
+    window.adjustPoison = function (totemKey, delta) {
+      const prev = cloneCoreSnapshot();
+      const totem = gameState.totems[totemKey];
+      totem.poison = Math.max(0, totem.poison + delta);
+
+      const sign = delta > 0 ? `+${delta}` : `${delta}`;
+      recordHistory(`${TOTEM_META[totemKey].label}: ${sign} poison (now ${totem.poison})`, prev);
+
+      renderAll();
+      pushStateToCloud();
+    };
+
+    window.adjustCmdrDamage = function (totemKey, playerIdx, delta) {
+      const prev = cloneCoreSnapshot();
+      const totem = gameState.totems[totemKey];
+      const currentVal = totem.cmdrDamage[playerIdx] || 0;
+      const newVal = Math.max(0, currentVal + delta);
+      const actualDelta = newVal - currentVal;
+
+      if (actualDelta === 0) return;
+
+      totem.cmdrDamage[playerIdx] = newVal;
+
+      const deductLife = document.getElementById("cmdrAlsoDeductLife")?.checked;
+      if (deductLife) {
+        totem.life -= actualDelta;
+      }
+
+      const attackerName = gameState.players[playerIdx]?.name || `Player ${playerIdx + 1}`;
+      const sign = actualDelta > 0 ? `+${actualDelta}` : `${actualDelta}`;
+      recordHistory(`${TOTEM_META[totemKey].label}: ${sign} Cmdr dmg from ${attackerName} (${newVal}/21)`, prev);
+
+      renderAll();
+      renderCmdrModalRows();
+      pushStateToCloud();
+    };
+
+    window.updatePlayerInfo = function (playerIdx, field, value) {
+      const trimmed = value.trim();
+      if (field === "name") {
+        gameState.players[playerIdx].name = trimmed || `Player ${playerIdx + 1}`;
+      } else if (field === "commander") {
+        gameState.players[playerIdx].commander = trimmed;
+      }
+      renderAll();
+      pushStateToCloud();
+    };
+
+    window.setActiveTurn = function (playerIdx) {
+      gameState.activeTurn = gameState.activeTurn === playerIdx ? null : playerIdx;
+      renderAll();
+      pushStateToCloud();
+    };
+
+    window.undoLastAction = function () {
+      if (!gameState.history || gameState.history.length === 0) {
+        showToast("Nothing to undo.");
+        return;
+      }
+      const latest = gameState.history.shift();
+      if (latest && latest.snapshot) {
+        const restored = JSON.parse(latest.snapshot);
+        gameState.totems = restored.totems;
+        gameState.activeTurn = restored.activeTurn;
+        renderAll();
+        renderHistoryList();
+        pushStateToCloud();
+        showToast(`Undid: ${latest.text}`);
+      }
+    };
+
+    window.confirmResetGame = function () {
+      const preservedPlayers = gameState.players;
+      const preservedUrl = gameState.edhplayUrl;
+      gameState = createDefaultGameState();
+      gameState.players = preservedPlayers;
+      gameState.edhplayUrl = preservedUrl;
+
+      closeModal("resetModal");
+      renderAll();
+      pushStateToCloud();
+      showToast("Game reset to 40 life!");
+    };
+
+    // -----------------------------------------------------------------------
+    // 5. UI RENDERING ENGINE
+    // -----------------------------------------------------------------------
+    function renderAll() {
+      const pNames = gameState.players.map((p, idx) => p.name || `Player ${idx + 1}`);
+
+      // Sync EDHPlay URL input
+      const urlInput = document.getElementById("edhplayUrlInput");
+      if (document.activeElement !== urlInput && urlInput.value !== (gameState.edhplayUrl || "")) {
+        urlInput.value = gameState.edhplayUrl || "";
+      }
+      const openBtn = document.getElementById("openEdhplayBtn");
+      openBtn.href = gameState.edhplayUrl && gameState.edhplayUrl.startsWith("http")
+        ? gameState.edhplayUrl
+        : "https://edhplay.com/";
+
+      // Evaluate Totem states & Elimination triggers
+      let destroyedTotemKey = null;
+      let destroyReason = "";
+
+      ["left", "right", "bottom"].forEach((key) => {
+        const t = gameState.totems[key];
+        const meta = TOTEM_META[key];
+        const maxCmdr = Math.max(...(t.cmdrDamage || [0, 0, 0]));
+
+        // Update owner subtitle dynamically with current player names
+        const owner1 = pNames[meta.owners[0]];
+        const owner2 = pNames[meta.owners[1]];
+        const color1 = meta.owners[0] === 0 ? "text-sky-300" : "text-emerald-300";
+        const color2 = meta.owners[1] === 1 ? "text-emerald-300" : "text-purple-300";
+        document.getElementById(`totemOwners-${key}`).innerHTML =
+          `<span class="${color1} font-semibold">${escapeHtml(owner1)}</span> &amp; <span class="${color2} font-semibold">${escapeHtml(owner2)}</span>`;
+
+        // Update Life, Poison, Max Commander Damage text
+        const lifeEl = document.getElementById(`totemLife-${key}`);
+        lifeEl.textContent = t.life;
+        document.getElementById(`totemPoison-${key}`).textContent = t.poison;
+        document.getElementById(`totemPoisonText-${key}`).textContent = `${t.poison}/10`;
+        document.getElementById(`totemMaxCmdr-${key}`).textContent = maxCmdr;
+
+        // Visual styling based on life/poison/cmdr state & SVG Triangle Edge Glow
+        const card = document.getElementById(`totemCard-${key}`);
+        const badge = document.getElementById(`totemStateBadge-${key}`);
+        const svgEdge = document.getElementById(`svg-edge-${key}`);
+
+        const isDestroyed = t.life <= 0 || t.poison >= 10 || maxCmdr >= 21;
+        const isDanger = !isDestroyed && (t.life <= 10 || t.poison >= 7 || maxCmdr >= 15);
+
+        // Check if active player defends this totem
+        const isDefendedByActive = gameState.activeTurn !== null && meta.owners.includes(gameState.activeTurn);
+
+        card.classList.remove("totem-danger", "border-rose-500", "border-amber-400/80", "border-slate-700/90", "opacity-75");
+        lifeEl.classList.remove("text-rose-400", "text-amber-300", "text-slate-100");
+
+        if (isDestroyed) {
+          card.classList.add("border-rose-500");
+          lifeEl.classList.add("text-rose-400");
+          badge.className = "px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-rose-500/20 text-rose-300 border border-rose-500/40";
+          badge.textContent = "Destroyed";
+
+          if (svgEdge) {
+            svgEdge.setAttribute("stroke", "#ef4444");
+            svgEdge.setAttribute("stroke-width", "6");
+            svgEdge.setAttribute("opacity", "1");
+            svgEdge.setAttribute("filter", "url(#redGlow)");
+          }
+
+          if (!destroyedTotemKey) {
+            destroyedTotemKey = key;
+            if (t.life <= 0) destroyReason = `${meta.label} dropped to ${t.life} life`;
+            else if (t.poison >= 10) destroyReason = `${meta.label} reached ${t.poison} poison counters`;
+            else destroyReason = `${meta.label} took ${maxCmdr} commander damage`;
+          }
+        } else if (isDanger) {
+          card.classList.add("totem-danger");
+          lifeEl.classList.add("text-amber-300");
+          badge.className = "px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40";
+          badge.textContent = "Critical";
+
+          if (svgEdge) {
+            svgEdge.setAttribute("stroke", "#f87171");
+            svgEdge.setAttribute("stroke-width", "5");
+            svgEdge.setAttribute("opacity", "0.95");
+            svgEdge.setAttribute("filter", "url(#redGlow)");
+          }
+        } else {
+          lifeEl.classList.add("text-slate-100");
+          if (isDefendedByActive) {
+            card.classList.add("border-amber-400/80");
+            badge.className = "px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40";
+            badge.textContent = "Defending";
+
+            if (svgEdge) {
+              svgEdge.setAttribute("stroke", "#f59e0b");
+              svgEdge.setAttribute("stroke-width", "5.5");
+              svgEdge.setAttribute("opacity", "1");
+              svgEdge.setAttribute("filter", "url(#goldGlow)");
+            }
+          } else {
+            card.classList.add("border-slate-700/90");
+            badge.className = "hidden";
+
+            if (svgEdge) {
+              svgEdge.setAttribute("stroke", gameState.activeTurn !== null ? "#334155" : "#475569");
+              svgEdge.setAttribute("stroke-width", gameState.activeTurn !== null ? "3" : "4");
+              svgEdge.setAttribute("opacity", gameState.activeTurn !== null ? "0.45" : "0.85");
+              svgEdge.removeAttribute("filter");
+            }
+          }
+        }
+      });
+
+      // Render Player Cards & Active Turn Highlight
+      gameState.players.forEach((player, idx) => {
+        const nameInput = document.getElementById(`playerName-${idx}`);
+        const cmdrInput = document.getElementById(`playerCmdr-${idx}`);
+        if (document.activeElement !== nameInput) nameInput.value = player.name;
+        if (document.activeElement !== cmdrInput) cmdrInput.value = player.commander || "";
+
+        const pCard = document.getElementById(`playerCard-${idx}`);
+        const turnBtn = document.getElementById(`turnBtn-${idx}`);
+        const statusEl = document.getElementById(`playerStatus-${idx}`);
+
+        const isActive = gameState.activeTurn === idx;
+        if (isActive) {
+          pCard.classList.add("active-player-card", "border-amber-400/80");
+          turnBtn.textContent = "★ Active Turn";
+          turnBtn.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-obsidian-950 transition";
+        } else {
+          pCard.classList.remove("active-player-card", "border-amber-400/80");
+          turnBtn.textContent = "Set Active Turn";
+          turnBtn.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-amber-500/20 text-slate-300 hover:text-amber-300 border border-slate-700 transition";
+        }
+
+        // Elimination status per player
+        if (destroyedTotemKey) {
+          const meta = TOTEM_META[destroyedTotemKey];
+          if (meta.owners.includes(idx)) {
+            statusEl.textContent = "Eliminated";
+            statusEl.className = "font-bold text-rose-400";
+          } else {
+            statusEl.textContent = "🏆 Winner!";
+            statusEl.className = "font-bold text-amber-400";
+          }
+        } else {
+          statusEl.textContent = "Alive";
+          statusEl.className = "font-semibold text-emerald-400";
+        }
+      });
+
+      // Update Turn Banner
+      const turnBanner = document.getElementById("turnBanner");
+      if (gameState.activeTurn !== null) {
+        const activeName = pNames[gameState.activeTurn];
+        const defendedTotems = Object.keys(TOTEM_META)
+          .filter((k) => TOTEM_META[k].owners.includes(gameState.activeTurn))
+          .map((k) => TOTEM_META[k].label)
+          .join(" & ");
+        turnBanner.innerHTML = `<span class="text-amber-400 font-bold">⚔️ ${escapeHtml(activeName)}'s Turn</span> — Currently defending <strong class="text-slate-100">${defendedTotems}</strong>.`;
+      } else {
+        turnBanner.innerHTML = `<span class="text-slate-400">Tip:</span> Click <strong class="text-amber-400 font-semibold">Set Active Turn</strong> on a player card to highlight the two Totems they currently defend.`;
+      }
+
+      // Update Elimination Banner
+      const elimBanner = document.getElementById("eliminationBanner");
+      if (destroyedTotemKey) {
+        const meta = TOTEM_META[destroyedTotemKey];
+        const loser1 = pNames[meta.owners[0]];
+        const loser2 = pNames[meta.owners[1]];
+        const winner = pNames[meta.winner];
+
+        document.getElementById("eliminationTitle").textContent = `${meta.label} Destroyed — ${winner} Wins!`;
+        document.getElementById("eliminationDesc").textContent =
+          `${destroyReason}. Both ${loser1} and ${loser2} are eliminated!`;
+        elimBanner.classList.remove("hidden");
+      } else {
+        elimBanner.classList.add("hidden");
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. MODALS & INTERACTION HELPERS
+    // -----------------------------------------------------------------------
+    window.openCmdrModal = function (totemKey) {
+      activeCmdrModalTotem = totemKey;
+      const meta = TOTEM_META[totemKey];
+      document.getElementById("cmdrModalTitle").textContent = `${meta.label} — Commander Damage`;
+      renderCmdrModalRows();
+      document.getElementById("cmdrModal").classList.remove("hidden");
+    };
+
+    function renderCmdrModalRows() {
+      if (!activeCmdrModalTotem) return;
+      const container = document.getElementById("cmdrDamageRows");
+      const totem = gameState.totems[activeCmdrModalTotem];
+
+      container.innerHTML = gameState.players
+        .map((player, idx) => {
+          const dmg = totem.cmdrDamage[idx] || 0;
+          const isLethal = dmg >= 21;
+          const pName = escapeHtml(player.name || `Player ${idx + 1}`);
+          const cName = player.commander ? escapeHtml(player.commander) : "Commander";
+
+          return `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-obsidian-950 border ${isLethal ? 'border-rose-500/70' : 'border-slate-800'}">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-slate-100 truncate">${pName}</div>
+                <div class="text-[11px] text-slate-400 truncate">${cName}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="adjustCmdrDamage('${activeCmdrModalTotem}', ${idx}, -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200 transition">-1</button>
+                <div class="w-14 text-center font-display font-extrabold text-xl ${isLethal ? 'text-rose-400' : 'text-amber-300'}">
+                  ${dmg}<span class="text-[10px] text-slate-500 font-sans">/21</span>
+                </div>
+                <button onclick="adjustCmdrDamage('${activeCmdrModalTotem}', ${idx}, 1)" class="w-8 h-8 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 font-bold text-amber-300 transition">+1</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderHistoryList() {
+      const list = document.getElementById("historyList");
+      if (!gameState.history || gameState.history.length === 0) {
+        list.innerHTML = `<div class="text-center py-6 text-slate-500">No life or counter changes recorded yet.</div>`;
+        return;
+      }
+      list.innerHTML = gameState.history
+        .map(
+          (item) => `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-obsidian-950 border border-slate-800/80">
+            <span class="text-slate-200">${escapeHtml(item.text)}</span>
+            <span class="text-[10px] text-slate-500 shrink-0">${item.time}</span>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    window.closeModal = function (id) {
+      document.getElementById(id).classList.add("hidden");
+    };
+
+    function copyTextToClipboard(text, successMsg) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg);
+      } catch (err) {
+        showToast("Unable to copy automatically.");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      const inner = document.getElementById("toastInner");
+      inner.textContent = msg;
+      toast.classList.remove("opacity-0", "translate-y-2");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. EVENT LISTENERS
+    // -----------------------------------------------------------------------
+    document.getElementById("edhplayUrlInput").addEventListener("input", (e) => {
+      gameState.edhplayUrl = e.target.value.trim();
+      const openBtn = document.getElementById("openEdhplayBtn");
+      openBtn.href = gameState.edhplayUrl.startsWith("http") ? gameState.edhplayUrl : "https://edhplay.com/";
+      pushStateToCloud();
+    });
+
+    document.getElementById("copyEdhplayBtn").addEventListener("click", () => {
+      const val = document.getElementById("edhplayUrlInput").value.trim() || "https://edhplay.com/";
+      copyTextToClipboard(val, "Copied EDHPlay table link!");
+    });
+
+    function handleCopyInvite() {
+      const url = new URL(window.location.href);
+      if (currentRoomCode) {
+        url.searchParams.set("room", currentRoomCode);
+      }
+      copyTextToClipboard(url.toString(), currentRoomCode ? `Copied invite link for Room ${currentRoomCode}!` : "Copied companion app URL!");
+    }
+
+    document.getElementById("copyInviteBtn").addEventListener("click", handleCopyInvite);
+    document.getElementById("modalCopyInviteBtn").addEventListener("click", handleCopyInvite);
+
+    document.getElementById("roomModalBtn").addEventListener("click", () => {
+      updateRoomLabels();
+      document.getElementById("roomModal").classList.remove("hidden");
+    });
+
+    document.getElementById("createRoomBtn").addEventListener("click", () => {
+      createNewRoom();
+    });
+
+    document.getElementById("joinRoomBtn").addEventListener("click", () => {
+      const code = document.getElementById("joinRoomInput").value;
+      joinRoom(code);
+    });
+
+    document.getElementById("historyModalBtn").addEventListener("click", () => {
+      renderHistoryList();
+      document.getElementById("historyModal").classList.remove("hidden");
+    });
+
+    document.getElementById("rulesModalBtn").addEventListener("click", () => {
+      document.getElementById("rulesModal").classList.remove("hidden");
+    });
+
+    document.getElementById("resetModalBtn").addEventListener("click", () => {
+      document.getElementById("resetModal").classList.remove("hidden");
+    });
+
+    document.getElementById("bannerResetBtn").addEventListener("click", () => {
+      document.getElementById("resetModal").classList.remove("hidden");
+    });
+
+    // Close modals when clicking backdrop
+    ["cmdrModal", "roomModal", "rulesModal", "historyModal", "resetModal"].forEach((modalId) => {
+      document.getElementById(modalId).addEventListener("click", (e) => {
+        if (e.target.id === modalId) closeModal(modalId);
+      });
+    });
+
+    // Boot application
+    initFirebaseAndRoom();
+  </script>
+</body>
+</html>
