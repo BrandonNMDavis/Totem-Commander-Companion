@@ -75,6 +75,15 @@
       animation: activeGlow 2.8s infinite ease-in-out;
     }
 
+    /* Target Totem crimson aura */
+    @keyframes targetGlow {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.55), 0 10px 25px -5px rgba(244, 63, 94, 0.22); }
+      50% { box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.95), 0 14px 32px -5px rgba(244, 63, 94, 0.38); }
+    }
+    .totem-target-card {
+      animation: targetGlow 2.4s infinite ease-in-out;
+    }
+
     /* Totem danger pulse */
     @keyframes dangerPulse {
       0%, 100% { border-color: rgba(239, 68, 68, 0.55); }
@@ -82,6 +91,16 @@
     }
     .totem-danger {
       animation: dangerPulse 2s infinite ease-in-out;
+    }
+
+    /* Animated dashed attack arrow across triangle */
+    @keyframes attackDashFlow {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+    .attack-vector-animated {
+      animation: attackDashFlow 1.1s linear infinite;
     }
 
     /* Geometric Equilateral Triangle Arena (Desktop >= 768px) */
@@ -320,7 +339,7 @@
        ACTIVE TURN / COMBAT CONTEXT BANNER
        ===================================================================== -->
   <div id="turnBanner" class="bg-obsidian-900/60 border-b border-slate-800/60 px-4 py-2 text-center text-xs text-slate-300">
-    <span class="text-slate-400">Tip:</span> Click <strong class="text-amber-400 font-semibold">Set Active Turn</strong> on a player card to highlight the two Totems they currently defend.
+    <span class="text-slate-400">Tip:</span> Click <strong class="text-amber-400 font-semibold">Set Active Turn</strong> on a player card to highlight their <span class="text-rose-400 font-semibold">Attack Target Totem</span> and <span class="text-amber-300 font-semibold">Defended Totems</span>.
   </div>
 
   <!-- =====================================================================
@@ -383,6 +402,9 @@
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
+          <marker id="attackArrowHead" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 11 6 L 1 10.5 L 3.5 6 Z" fill="#f43f5e" />
+          </marker>
           <radialGradient id="arenaCoreGrad" cx="50%" cy="56%" r="42%">
             <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.09" />
             <stop offset="100%" stop-color="#090b10" stop-opacity="0" />
@@ -404,6 +426,20 @@
 
         <!-- BOTTOM EDGE: Bottom-Left Vertex (140,735) -> Bottom-Right Vertex (860,735) -->
         <line id="svg-edge-bottom" class="triangle-edge-line" x1="140" y1="735" x2="860" y2="735" stroke="#475569" stroke-width="4" />
+
+        <!-- ACTIVE ATTACK VECTOR (Dashed Crimson Arrow from Active Player to Target Totem) -->
+        <line
+          id="svg-attack-vector"
+          class="hidden attack-vector-animated"
+          x1="500" y1="82" x2="500" y2="720"
+          stroke="#f43f5e"
+          stroke-width="3.5"
+          stroke-dasharray="9 6"
+          stroke-linecap="round"
+          marker-end="url(#attackArrowHead)"
+          filter="url(#redGlow)"
+          opacity="0.95"
+        />
 
         <!-- Vertex Anchor Nodes -->
         <circle cx="500" cy="82" r="10" fill="#0f131c" stroke="#38bdf8" stroke-width="3" />
@@ -452,7 +488,7 @@
             </div>
           </div>
           <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-            <span>Defends: <strong class="text-slate-200">Left</strong> & <strong class="text-slate-200">Right</strong></span>
+            <span id="playerRoleSummary-0">Target: <strong class="text-rose-400">Bottom</strong> • Defends: <strong class="text-slate-200">L & R</strong></span>
             <span id="playerStatus-0" class="font-semibold text-emerald-400">Alive</span>
           </div>
         </div>
@@ -647,7 +683,7 @@
             />
           </div>
           <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-            <span>Defends: <strong class="text-slate-200">Left</strong> & <strong class="text-slate-200">Bottom</strong></span>
+            <span id="playerRoleSummary-1">Target: <strong class="text-rose-400">Right</strong> • Defends: <strong class="text-slate-200">L & B</strong></span>
             <span id="playerStatus-1" class="font-semibold text-emerald-400">Alive</span>
           </div>
         </div>
@@ -766,7 +802,7 @@
             />
           </div>
           <div class="mt-1.5 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-            <span>Defends: <strong class="text-slate-200">Right</strong> & <strong class="text-slate-200">Bottom</strong></span>
+            <span id="playerRoleSummary-2">Target: <strong class="text-rose-400">Left</strong> • Defends: <strong class="text-slate-200">R & B</strong></span>
             <span id="playerStatus-2" class="font-semibold text-emerald-400">Alive</span>
           </div>
         </div>
@@ -998,7 +1034,7 @@
       };
     }
 
-    // Totem metadata mapping each Totem to its two defending player indices & lone winner index
+    // Totem metadata mapping each Totem to its two defending player indices & lone attacker/winner index
     const TOTEM_META = {
       left: {
         label: "Left Totem",
@@ -1015,6 +1051,13 @@
         owners: [1, 2],
         winner: 0
       }
+    };
+
+    // SVG coordinates for the attack arrow from each player vertex to their opposite target Totem
+    const ATTACK_VECTORS = {
+      0: { totem: "bottom", x1: 500, y1: 145, x2: 500, y2: 718 }, // Top Vertex -> Bottom Totem
+      1: { totem: "right",  x1: 215, y1: 705, x2: 745, y2: 422 }, // Bottom-Left Vertex -> Right Totem
+      2: { totem: "left",   x1: 785, y1: 705, x2: 255, y2: 422 }  // Bottom-Right Vertex -> Left Totem
     };
 
     // Global runtime state
@@ -1100,7 +1143,7 @@
       renderAll();
     }
 
-function showAdblockBanner(err) {
+    function showAdblockBanner(err) {
       if (adblockBannerDismissed) return;
       const banner = document.getElementById("adblockBanner");
       const textEl = document.getElementById("adblockBannerText");
@@ -1412,6 +1455,23 @@ function showAdblockBanner(err) {
         ? gameState.edhplayUrl
         : "https://edhplay.com/";
 
+      // Determine active attack vector & target totem
+      const attackVector = gameState.activeTurn !== null ? ATTACK_VECTORS[gameState.activeTurn] : null;
+      const targetTotemKey = attackVector ? attackVector.totem : null;
+      const attackLine = document.getElementById("svg-attack-vector");
+
+      if (attackLine) {
+        if (attackVector) {
+          attackLine.setAttribute("x1", attackVector.x1);
+          attackLine.setAttribute("y1", attackVector.y1);
+          attackLine.setAttribute("x2", attackVector.x2);
+          attackLine.setAttribute("y2", attackVector.y2);
+          attackLine.classList.remove("hidden");
+        } else {
+          attackLine.classList.add("hidden");
+        }
+      }
+
       // Evaluate Totem states & Elimination triggers
       let destroyedTotemKey = null;
       let destroyReason = "";
@@ -1444,10 +1504,11 @@ function showAdblockBanner(err) {
         const isDestroyed = t.life <= 0 || t.poison >= 10 || maxCmdr >= 21;
         const isDanger = !isDestroyed && (t.life <= 10 || t.poison >= 7 || maxCmdr >= 15);
 
-        // Check if active player defends this totem
+        // Check if active player is attacking this totem vs defending it
+        const isAttackTarget = targetTotemKey === key;
         const isDefendedByActive = gameState.activeTurn !== null && meta.owners.includes(gameState.activeTurn);
 
-        card.classList.remove("totem-danger", "border-rose-500", "border-amber-400/80", "border-slate-700/90", "opacity-75");
+        card.classList.remove("totem-danger", "totem-target-card", "border-rose-500", "border-rose-500/90", "border-amber-400/80", "border-slate-700/90", "opacity-75");
         lifeEl.classList.remove("text-rose-400", "text-amber-300", "text-slate-100");
 
         if (isDestroyed) {
@@ -1473,7 +1534,7 @@ function showAdblockBanner(err) {
           card.classList.add("totem-danger");
           lifeEl.classList.add("text-amber-300");
           badge.className = "px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40";
-          badge.textContent = "Critical";
+          badge.textContent = isAttackTarget ? "⚔️ Target • Critical" : "Critical";
 
           if (svgEdge) {
             svgEdge.setAttribute("stroke", "#f87171");
@@ -1483,7 +1544,18 @@ function showAdblockBanner(err) {
           }
         } else {
           lifeEl.classList.add("text-slate-100");
-          if (isDefendedByActive) {
+          if (isAttackTarget) {
+            card.classList.add("totem-target-card", "border-rose-500/90");
+            badge.className = "px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-rose-500/20 text-rose-300 border border-rose-500/50";
+            badge.textContent = "⚔️ Target";
+
+            if (svgEdge) {
+              svgEdge.setAttribute("stroke", "#f43f5e");
+              svgEdge.setAttribute("stroke-width", "5");
+              svgEdge.setAttribute("opacity", "0.95");
+              svgEdge.setAttribute("filter", "url(#redGlow)");
+            }
+          } else if (isDefendedByActive) {
             card.classList.add("border-amber-400/80");
             badge.className = "px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40";
             badge.textContent = "Defending";
@@ -1499,9 +1571,9 @@ function showAdblockBanner(err) {
             badge.className = "hidden";
 
             if (svgEdge) {
-              svgEdge.setAttribute("stroke", gameState.activeTurn !== null ? "#334155" : "#475569");
-              svgEdge.setAttribute("stroke-width", gameState.activeTurn !== null ? "3" : "4");
-              svgEdge.setAttribute("opacity", gameState.activeTurn !== null ? "0.45" : "0.85");
+              svgEdge.setAttribute("stroke", "#475569");
+              svgEdge.setAttribute("stroke-width", "4");
+              svgEdge.setAttribute("opacity", "0.85");
               svgEdge.removeAttribute("filter");
             }
           }
@@ -1550,13 +1622,14 @@ function showAdblockBanner(err) {
       const turnBanner = document.getElementById("turnBanner");
       if (gameState.activeTurn !== null) {
         const activeName = pNames[gameState.activeTurn];
+        const targetLabel = TOTEM_META[targetTotemKey].label;
         const defendedTotems = Object.keys(TOTEM_META)
           .filter((k) => TOTEM_META[k].owners.includes(gameState.activeTurn))
           .map((k) => TOTEM_META[k].label)
           .join(" & ");
-        turnBanner.innerHTML = `<span class="text-amber-400 font-bold">⚔️ ${escapeHtml(activeName)}'s Turn</span> — Currently defending <strong class="text-slate-100">${defendedTotems}</strong>.`;
+        turnBanner.innerHTML = `<span class="text-amber-400 font-bold">⚔️ ${escapeHtml(activeName)}'s Turn</span> — Attacking <strong class="text-rose-400">${targetLabel}</strong> <span class="text-slate-500 mx-1.5">•</span> Defending <strong class="text-amber-300">${defendedTotems}</strong>`;
       } else {
-        turnBanner.innerHTML = `<span class="text-slate-400">Tip:</span> Click <strong class="text-amber-400 font-semibold">Set Active Turn</strong> on a player card to highlight the two Totems they currently defend.`;
+        turnBanner.innerHTML = `<span class="text-slate-400">Tip:</span> Click <strong class="text-amber-400 font-semibold">Set Active Turn</strong> on a player card to highlight their <span class="text-rose-400 font-semibold">Attack Target Totem</span> and <span class="text-amber-300 font-semibold">Defended Totems</span>.`;
       }
 
       // Update Elimination Banner
@@ -1670,10 +1743,10 @@ function showAdblockBanner(err) {
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
     }
 
     // -----------------------------------------------------------------------
