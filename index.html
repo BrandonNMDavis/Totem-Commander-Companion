@@ -1100,16 +1100,16 @@
       renderAll();
     }
 
-    function showAdblockBanner(err) {
+function showAdblockBanner(err) {
       if (adblockBannerDismissed) return;
       const banner = document.getElementById("adblockBanner");
       const textEl = document.getElementById("adblockBannerText");
-      const errMsg = String(err?.message || err?.code || "").toLowerCase();
+      const errMsg = String((err && (err.message || err.code)) || "").toLowerCase();
 
       if (errMsg.includes("network") || errMsg.includes("blocked") || errMsg.includes("failed") || errMsg.includes("unavailable")) {
-        textEl.innerHTML = `Your browser or an extension blocked Firebase (<code class="px-1 py-0.5 rounded bg-obsidian-950/80 text-amber-200 font-mono text-[11px]">firestore.googleapis.com</code>). Pause your ad blocker or privacy shield (e.g., uBlock Origin, Brave Shields) for this page, then click <strong>Retry Sync</strong>.`;
+        textEl.innerHTML = 'Your browser or an extension blocked Firebase (<code class="px-1 py-0.5 rounded bg-obsidian-950/80 text-amber-200 font-mono text-[11px]">firestore.googleapis.com</code>). Pause your ad blocker or privacy shield (e.g., uBlock Origin, Brave Shields) for this page, then click <strong>Retry Sync</strong>.';
       } else {
-        textEl.innerHTML = `Cloud sync is paused and running in <strong>Local Mode</strong>. If you have an ad blocker or privacy extension enabled, whitelist this site so <code class="px-1 py-0.5 rounded bg-obsidian-950/80 text-amber-200 font-mono text-[11px]">firestore.googleapis.com</code> can sync live with your pod.`;
+        textEl.innerHTML = 'Cloud sync is paused and running in <strong>Local Mode</strong>. If you have an ad blocker or privacy extension enabled, whitelist this site so <code class="px-1 py-0.5 rounded bg-obsidian-950/80 text-amber-200 font-mono text-[11px]">firestore.googleapis.com</code> can sync live with your pod.';
       }
       banner.classList.remove("hidden");
     }
