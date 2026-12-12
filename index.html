@@ -999,8 +999,17 @@
       const requestedRoom = urlParams.get('room')?.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 
       try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          const firebaseConfig = JSON.parse(__firebase_config);
+if (true) {
+      const firebaseConfig = {
+        apiKey: "AIzaSyA8-cgywjkTbpvft7of14un-T2hussgeI",
+        authDomain: "totem-commander-companion.firebaseapp.com",
+        databaseURL: "https://totem-commander-companion-default-rtdb.firebaseio.com",
+        projectId: "totem-commander-companion",
+        storageBucket: "totem-commander-companion.firebasestorage.app",
+        messagingSenderId: "348942918348",
+        appId: "1:348942918348:web:b1445a0c946a3a446f9f91",
+        measurementId: "G-GC8WFTTGPX"
+      };
           const app = initializeApp(firebaseConfig);
           auth = getAuth(app);
           db = getFirestore(app);
