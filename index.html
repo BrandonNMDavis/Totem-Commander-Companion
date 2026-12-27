@@ -1511,7 +1511,7 @@
         card.classList.remove("totem-danger", "totem-target-card", "border-rose-500", "border-rose-500/90", "border-amber-400/80", "border-slate-700/90", "opacity-75");
         lifeEl.classList.remove("text-rose-400", "text-amber-300", "text-slate-100");
 
-        if (isDestroyed) {
+if (isDestroyed) {
           card.classList.add("border-rose-500");
           lifeEl.classList.add("text-rose-400");
           badge.className = "px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-rose-500/20 text-rose-300 border border-rose-500/40";
@@ -1530,24 +1530,13 @@
             else if (t.poison >= 10) destroyReason = `${meta.label} reached ${t.poison} poison counters`;
             else destroyReason = `${meta.label} took ${maxCmdr} commander damage`;
           }
-        } else if (isDanger) {
-          card.classList.add("totem-danger");
-          lifeEl.classList.add("text-amber-300");
-          badge.className = "px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40";
-          badge.textContent = isAttackTarget ? "⚔️ Target • Critical" : "Critical";
-
-          if (svgEdge) {
-            svgEdge.setAttribute("stroke", "#f87171");
-            svgEdge.setAttribute("stroke-width", "5");
-            svgEdge.setAttribute("opacity", "0.95");
-            svgEdge.setAttribute("filter", "url(#redGlow)");
-          }
         } else {
-          lifeEl.classList.add("text-slate-100");
+          lifeEl.classList.add(isDanger ? "text-amber-300" : "text-slate-100");
+
           if (isAttackTarget) {
             card.classList.add("totem-target-card", "border-rose-500/90");
             badge.className = "px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-rose-500/20 text-rose-300 border border-rose-500/50";
-            badge.textContent = "⚔️ Target";
+            badge.textContent = isDanger ? "⚔️ Target • Critical" : "⚔️ Target";
 
             if (svgEdge) {
               svgEdge.setAttribute("stroke", "#f43f5e");
@@ -1556,9 +1545,9 @@
               svgEdge.setAttribute("filter", "url(#redGlow)");
             }
           } else if (isDefendedByActive) {
-            card.classList.add("border-amber-400/80");
+            card.classList.add(isDanger ? "totem-danger" : "border-amber-400/80");
             badge.className = "px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40";
-            badge.textContent = "Defending";
+            badge.textContent = isDanger ? "Defending • Critical" : "Defending";
 
             if (svgEdge) {
               svgEdge.setAttribute("stroke", "#f59e0b");
@@ -1567,8 +1556,13 @@
               svgEdge.setAttribute("filter", "url(#goldGlow)");
             }
           } else {
-            card.classList.add("border-slate-700/90");
-            badge.className = "hidden";
+            card.classList.add(isDanger ? "totem-danger" : "border-slate-700/90");
+            if (isDanger) {
+              badge.className = "px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40";
+              badge.textContent = "Critical";
+            } else {
+              badge.className = "hidden";
+            }
 
             if (svgEdge) {
               svgEdge.setAttribute("stroke", "#475569");
